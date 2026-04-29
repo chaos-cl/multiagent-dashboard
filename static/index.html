@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent Dashboard</title>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --apple-bg: #f5f5f7;
+  --apple-card: rgba(255, 255, 255, 0.72);
+  --apple-text: #1d1d1f;
+  --apple-text-dim: #86868b;
+  --apple-blue: #0071e3;
+  --apple-green: #34c759;
+  --apple-orange: #ff9500;
+  --apple-red: #ff3b30;
+  --apple-purple: #af52de;
+  --apple-border: rgba(0, 0, 0, 0.1);
+  --glass-blur: blur(20px);
+  --radius-lg: 18px;
+  --radius-md: 12px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --apple-bg: #000000;
+    --apple-card: rgba(28, 28, 30, 0.72);
+    --apple-text: #f5f5f7;
+    --apple-text-dim: #a1a1a6;
+    --apple-border: rgba(255, 255, 255, 0.1);
+  }
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+body { 
+  background: var(--apple-bg); 
+  color: var(--apple-text); 
+  font-family: var(--font-sans); 
+  font-size: 14px; 
+  line-height: 1.47059; 
+  overflow: hidden;
+}
+
+.app-container {
+  display: grid;
+  grid-template-columns: 280px 1fr 320px;
+  height: 100vh;
+  background: var(--apple-bg);
+}
+
+/* ── Sidebar (Agents) ─────────────────── */
+.sidebar {
+  background: var(--apple-card);
+  backdrop-filter: var(--glass-blur);
+  border-right: 1px solid var(--apple-border);
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.sidebar-title {
+  font-size: 22px;
+  font-weight: 700;
+  padding: 0 8px;
+  margin-bottom: 8px;
+}
+
+.agent-item {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: transparent;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.agent-item:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+@media (prefers-color-scheme: dark) {
+  .agent-item:hover { background: rgba(255, 255, 255, 0.08); }
+}
+
+.agent-item.active {
+  background: white;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  border-color: var(--apple-border);
+}
+@media (prefers-color-scheme: dark) {
+  .agent-item.active { background: #2c2c2e; }
+}
+
+.agent-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.agent-meta { font-size: 12px; color: var(--apple-text-dim); margin-top: 2px; }
+
+/* ── Main Area ────────────────────────── */
+.main {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.nav-bar {
+  padding: 16px 32px;
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--apple-border);
+  background: var(--apple-card);
+  backdrop-filter: var(--glass-blur);
+  z-index: 10;
+}
+
+.nav-item {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--apple-text-dim);
+  cursor: pointer;
+  padding: 8px 0;
+  position: relative;
+  transition: color 0.2s;
+}
+.nav-item:hover { color: var(--apple-text); }
+.nav-item.active { color: var(--apple-blue); }
+.nav-item.active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--apple-blue);
+  border-radius: 2px;
+}
+
+.content-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px;
+}
+
+/* ── Chat/Thread View ─────────────────── */
+.threads-container {
+  max-width: 800px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.thread-card {
+  background: var(--apple-card);
+  border: 1px solid var(--apple-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+  transition: transform 0.2s;
+}
+
+.thread-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--apple-border);
+}
+
+.bubble {
+  padding: 12px 16px;
+  border-radius: 18px;
+  margin-bottom: 8px;
+  max-width: 85%;
+  font-size: 14px;
+}
+.bubble.ask { background: var(--apple-blue); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+.bubble.reply { background: rgba(0,0,0,0.05); color: var(--apple-text); align-self: flex-start; border-bottom-left-radius: 4px; }
+@media (prefers-color-scheme: dark) {
+  .bubble.reply { background: rgba(255,255,255,0.1); }
+}
+
+.msg-group { display: flex; flex-direction: column; }
+
+/* ── Compose Panel (Right) ────────────── */
+.right-panel {
+  background: var(--apple-card);
+  backdrop-filter: var(--glass-blur);
+  border-left: 1px solid var(--apple-border);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.control-label { font-size: 12px; font-weight: 600; color: var(--apple-text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+
+select, input, textarea {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--apple-border);
+  background: rgba(0,0,0,0.03);
+  color: var(--apple-text);
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+@media (prefers-color-scheme: dark) {
+  select, input, textarea { background: rgba(255,255,255,0.05); }
+}
+input:focus, textarea:focus { border-color: var(--apple-blue); }
+
+.apple-btn {
+  background: var(--apple-blue);
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.apple-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+.apple-btn:active { transform: translateY(0); }
+.apple-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+/* ── Status Indicators ────────────────── */
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.dot.online { background: var(--apple-green); box-shadow: 0 0 8px var(--apple-green); }
+.dot.offline { background: var(--apple-red); }
+
+.badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.badge-blue { background: rgba(0, 113, 227, 0.12); color: var(--apple-blue); }
+
+/* ── Utils ────────────────────────────── */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+@media (prefers-color-scheme: dark) {
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--apple-text-dim);
+}
+.empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.2; }
+
+/* ── Animation ────────────────────────── */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef } = React;
+
+const API = "";
+const AGENT_COLORS = { 
+  claude: "#af52de", 
+  codex: "#34c759", 
+  opencode: "#0071e3", 
+  gemini: "#ff3b30", 
+  user: "#ff9500" 
+};
+
+// ── Components ─────────────────────────────────────────────
+
+const StatusBadge = ({ online }) => (
+  <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+    <span className={`dot ${online ? "online" : "offline"}`}></span>
+    <span style={{ fontSize: 12, fontWeight: 500, color: online ? "var(--apple-green)" : "var(--apple-red)" }}>
+      {online ? "活跃" : "离线"}
+    </span>
+  </div>
+);
+
+function App() {
+  const [agents, setAgents] = useState({});
+  const [threads, setThreads] = useState([]);
+  const [interactions, setInteractions] = useState({});
+  const [activeTab, setActiveTab] = useState("threads");
+  const [ccbActive, setCcbActive] = useState(false);
+  const [tokens, setTokens] = useState({ history: [], totals: {} });
+  const [selectedAgent, setSelectedAgent] = useState(null);
+
+  const fetchData = useCallback(async () => {
+    try {
+      const [agentsR, threadsR, interR, ccbR, tokensR] = await Promise.all([
+        fetch(`${API}/api/agents`).then(r => r.json()),
+        fetch(`${API}/api/messages/threads?limit=50`).then(r => r.json()),
+        fetch(`${API}/api/messages/interactions`).then(r => r.json()),
+        fetch(`${API}/api/ccb/status`).then(r => r.json()),
+        fetch(`${API}/api/tokens`).then(r => r.json()),
+      ]);
+      setAgents(agentsR.agents || {});
+      setThreads(threadsR.threads || []);
+      setInteractions(interR.interactions || {});
+      setCcbActive(ccbR.active || false);
+      setTokens(tokensR);
+    } catch(e) {}
+  }, []);
+
+  useEffect(() => { 
+    fetchData(); 
+    const t = setInterval(fetchData, 5000); 
+    return () => clearInterval(t); 
+  }, [fetchData]);
+
+  useEffect(() => {
+    const es = new EventSource(`${API}/api/events/stream`);
+    es.onmessage = (e) => {
+      try {
+        const msg = JSON.parse(e.data);
+        if (msg.type !== "heartbeat") fetchData();
+      } catch(_){}
+    };
+    return () => es.close();
+  }, [fetchData]);
+
+  const handleSend = async (to, message, from) => {
+    await fetch(`${API}/api/agents/${to}/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message, from_agent: from }),
+    });
+    setTimeout(fetchData, 800);
+  };
+
+  return (
+    <div className="app-container">
+      {/* Sidebar: Agents */}
+      <div className="sidebar">
+        <div className="sidebar-title">智能体</div>
+        {Object.entries(agents).map(([name, info]) => (
+          <div 
+            key={name} 
+            className={`agent-item ${selectedAgent === name ? "active" : ""}`}
+            onClick={() => setSelectedAgent(name)}
+          >
+            <div className="agent-name">
+              <span className="dot" style={{ background: AGENT_COLORS[name] }}></span>
+              {info.label}
+            </div>
+            <div className="agent-meta">{info.model}</div>
+            <div style={{ marginTop: 8 }}>
+              <StatusBadge online={info.online} />
+            </div>
+          </div>
+        ))}
+        
+        <div style={{ marginTop: "auto", padding: 12, borderRadius: 12, background: "rgba(0,0,0,0.03)" }}>
+          <div className="control-label" style={{ marginBottom: 4 }}>系统状态</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span className={`dot ${ccbActive ? "online" : "offline"}`}></span>
+            <span style={{ fontWeight: 500 }}>{ccbActive ? "CCB 已连接" : "CCB 未就绪"}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="main">
+        <div className="nav-bar">
+          <div className={`nav-item ${activeTab === "threads" ? "active" : ""}`} onClick={() => setActiveTab("threads")}>对话</div>
+          <div className={`nav-item ${activeTab === "interactions" ? "active" : ""}`} onClick={() => setActiveTab("interactions")}>交互图谱</div>
+          <div className={`nav-item ${activeTab === "tokens" ? "active" : ""}`} onClick={() => setActiveTab("tokens")}>消耗统计</div>
+        </div>
+
+        <div className="content-scroll">
+          {activeTab === "threads" && <ThreadsView threads={threads} />}
+          {activeTab === "interactions" && <InteractionsView interactions={interactions} />}
+          {activeTab === "tokens" && <TokensView tokens={tokens} />}
+        </div>
+      </div>
+
+      {/* Right Panel: Compose */}
+      <ComposePanel 
+        agents={agents} 
+        onSend={handleSend} 
+        selectedTarget={selectedAgent} 
+      />
+    </div>
+  );
+}
+
+// ── Views ──────────────────────────────────────────────────
+
+function ThreadsView({ threads }) {
+  if (threads.length === 0) {
+    return (
+      <div className="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+        <p>暂无对话记录。从右侧面板发起第一次交互吧。</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="threads-container">
+      {threads.map(t => (
+        <div className="thread-card fade-in" key={t.ask.id}>
+          <div className="thread-header">
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className="badge badge-blue">{t.ask.from}</span>
+              <span style={{ color: "var(--apple-text-dim)" }}>→</span>
+              <span className="badge badge-blue">{t.ask.to}</span>
+            </div>
+            <div style={{ fontSize: 12, color: "var(--apple-text-dim)" }}>
+              {new Date(t.ask.timestamp).toLocaleTimeString()}
+            </div>
+          </div>
+          <div className="msg-group">
+            <div className="bubble ask">{t.ask.message}</div>
+            {t.replies.map(r => (
+              <div key={r.id} className="bubble reply fade-in" style={{ whiteSpace: "pre-wrap" }}>
+                <div style={{ fontSize: 10, fontWeight: 700, marginBottom: 4, opacity: 0.6 }}>{r.from}</div>
+                {r.message}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ComposePanel({ agents, onSend, selectedTarget }) {
+  const [target, setTarget] = useState("codex");
+  const [from, setFrom] = useState("user");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (selectedTarget) setTarget(selectedTarget);
+  }, [selectedTarget]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!message.trim() || sending) return;
+    setSending(true);
+    try { await onSend(target, message.trim(), from); setMessage(""); } finally { setSending(false); }
+  };
+
+  return (
+    <div className="right-panel">
+      <div className="sidebar-title" style={{ fontSize: 18 }}>发送消息</div>
+      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div className="control-group">
+          <label className="control-label">发送者</label>
+          <select value={from} onChange={e => setFrom(e.target.value)}>
+            <option value="user">User (您)</option>
+            <option value="claude">Claude</option>
+          </select>
+        </div>
+
+        <div className="control-group">
+          <label className="control-label">接收者</label>
+          <select value={target} onChange={e => setTarget(e.target.value)}>
+            {Object.keys(agents).map(a => <option key={a} value={a}>{agents[a].label}</option>)}
+          </select>
+        </div>
+
+        <div className="control-group">
+          <label className="control-label">内容</label>
+          <textarea 
+            rows="5" 
+            placeholder="输入指令..." 
+            value={message}
+            onChange={e => setMessage(e.target.value)}
+          />
+        </div>
+
+        <button className="apple-btn" type="submit" disabled={sending || !message.trim()}>
+          {sending ? "发送中..." : "发送指令"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function InteractionsView({ interactions }) {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    const nodes = ["claude", "codex", "opencode", "gemini", "user"];
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    const r = Math.min(cx, cy) - 60;
+    const positions = {};
+    nodes.forEach((name, i) => {
+      const angle = (i / nodes.length) * 2 * Math.PI - Math.PI / 2;
+      positions[name] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+    });
+
+    Object.values(interactions).forEach(({ from, to, count }) => {
+      const s = positions[from];
+      const e = positions[to];
+      if (!s || !e) return;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(e.x, e.y);
+      ctx.strokeStyle = `${AGENT_COLORS[from] || "#888"}44`;
+      ctx.lineWidth = Math.min(count, 8);
+      ctx.stroke();
+    });
+
+    nodes.forEach(name => {
+      const p = positions[name];
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, 24, 0, Math.PI * 2);
+      ctx.fillStyle = "white";
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = "rgba(0,0,0,0.1)";
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = AGENT_COLORS[name] || "#888";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      ctx.fillStyle = isDark ? "#f5f5f7" : "#1d1d1f";
+      ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(name.toUpperCase(), p.x, p.y + 40);
+    });
+  }, [interactions]);
+
+  return (
+    <div className="fade-in">
+      <div className="sidebar-title" style={{ fontSize: 18, marginBottom: 20 }}>交互热度图</div>
+      <canvas ref={canvasRef} style={{ width: "100%", height: 500, background: "var(--apple-card)", borderRadius: 24, border: "1px solid var(--apple-border)" }}></canvas>
+    </div>
+  );
+}
+
+function TokensView({ tokens }) {
+  const totals = tokens.totals || {};
+  const history = tokens.history || [];
+  const max = Math.max(...Object.values(totals).map(v => v.input + v.output), 1);
+  const canvasRef = useRef(null);
+  const chartRef = useRef(null);
+
+  useEffect(() => {
+    if (!canvasRef.current || history.length === 0) return;
+    if (chartRef.current) chartRef.current.destroy();
+    const ctx = canvasRef.current.getContext("2d");
+    const agents = [...new Set(history.map(h => h.agent))];
+    const sorted = [...history].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+    const labels = sorted.map(h => new Date(h.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+    const datasets = agents.map(name => ({
+      label: name.toUpperCase(),
+      data: sorted.map(h => h.agent === name ? h.input + h.output : null),
+      borderColor: AGENT_COLORS[name],
+      backgroundColor: `${AGENT_COLORS[name]}22`,
+      fill: true,
+      tension: 0.3,
+      pointRadius: 2,
+    }));
+
+    chartRef.current = new Chart(ctx, {
+      type: "line",
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: isDark ? "#a1a1a6" : "#86868b", font: { size: 11 } } } },
+        scales: {
+          x: { ticks: { color: isDark ? "#a1a1a6" : "#86868b", font: { size: 10 } }, grid: { color: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)" } },
+          y: { ticks: { color: isDark ? "#a1a1a6" : "#86868b", font: { size: 10 } }, grid: { color: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)" } },
+        },
+      },
+    });
+  }, [history]);
+
+  return (
+    <div className="fade-in" style={{ maxWidth: 700, margin: "0 auto" }}>
+      <div className="sidebar-title" style={{ fontSize: 18, marginBottom: 24 }}>资源消耗</div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        {Object.entries(totals).map(([name, vals]) => (
+          <div key={name} style={{ background: "var(--apple-card)", padding: 20, borderRadius: 16, border: "1px solid var(--apple-border)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
+              <span style={{ fontWeight: 600, textTransform: "uppercase" }}>{name}</span>
+              <span style={{ color: "var(--apple-text-dim)" }}>Total: {(vals.input + vals.output).toLocaleString()}</span>
+            </div>
+            <div style={{ height: 8, background: "rgba(0,0,0,0.05)", borderRadius: 4, overflow: "hidden" }}>
+              <div style={{
+                height: "100%",
+                width: `${((vals.input + vals.output) / max) * 100}%`,
+                background: AGENT_COLORS[name],
+                borderRadius: 4
+              }}></div>
+            </div>
+            <div style={{ display: "flex", gap: 16, marginTop: 10, fontSize: 12, color: "var(--apple-text-dim)" }}>
+              <span>输入: {vals.input.toLocaleString()}</span>
+              <span>输出: {vals.output.toLocaleString()}</span>
+            </div>
+          </div>
+        ))}
+        <div style={{ background: "var(--apple-card)", padding: 20, borderRadius: 16, border: "1px solid var(--apple-border)" }}>
+          <div style={{ fontWeight: 600, marginBottom: 12 }}>消耗趋势</div>
+          <div style={{ height: 240 }}>
+            <canvas ref={canvasRef}></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>

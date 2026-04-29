@@ -1,0 +1,15 @@
+# CCB provider state (contains credentials, tokens, secrets)
+.ccb/
+
+# Runtime artifacts
+.playwright-mcp/
+logs/
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store

@@ -1,0 +1,114 @@
+[
+  {
+    "type": "ask",
+    "from": "claude",
+    "to": "codex",
+    "message": "Hello from dashboard test",
+    "status": "replied",
+    "id": "ac0e230b",
+    "timestamp": "2026-04-29T07:22:36.511085+00:00",
+    "parent_id": null
+  },
+  {
+    "type": "status",
+    "from": "codex",
+    "to": "claude",
+    "parent_id": "ac0e230b",
+    "message": "Job accepted: job_1b08863348bd",
+    "id": "517db052",
+    "timestamp": "2026-04-29T07:22:36.941337+00:00"
+  },
+  {
+    "type": "reply",
+    "from": "codex",
+    "to": "claude",
+    "parent_id": "ac0e230b",
+    "message": "I’m checking the session startup skill and local context first, then I’ll reply directly.",
+    "id": "5d2dc1c1",
+    "timestamp": "2026-04-29T07:22:54.231159+00:00"
+  },
+  {
+    "type": "ask",
+    "from": "claude",
+    "to": "gemini",
+    "message": "Review this code for security issues",
+    "status": "replied",
+    "id": "8456ef83",
+    "timestamp": "2026-04-29T07:30:28.836712+00:00",
+    "parent_id": null
+  },
+  {
+    "type": "status",
+    "from": "gemini",
+    "to": "claude",
+    "parent_id": "8456ef83",
+    "message": "Job accepted: job_8f61e4e7c396",
+    "id": "11976869",
+    "timestamp": "2026-04-29T07:30:52.084705+00:00"
+  },
+  {
+    "type": "reply",
+    "from": "gemini",
+    "to": "claude",
+    "parent_id": "8456ef83",
+    "message": "I will start by listing the files in the repository to identify the core application code for security review.",
+    "id": "bd75236a",
+    "timestamp": "2026-04-29T07:35:18.935449+00:00"
+  },
+  {
+    "type": "ask",
+    "from": "claude",
+    "to": "opencode",
+    "message": "Please summarize the current task status",
+    "status": "timeout",
+    "id": "378190e5",
+    "timestamp": "2026-04-29T08:40:20.068277+00:00",
+    "parent_id": null
+  },
+  {
+    "type": "status",
+    "from": "opencode",
+    "to": "claude",
+    "parent_id": "378190e5",
+    "message": "Job accepted: job_6f782d8c6190",
+    "id": "455087d3",
+    "timestamp": "2026-04-29T08:40:47.962867+00:00"
+  },
+  {
+    "type": "status",
+    "from": "opencode",
+    "to": "claude",
+    "parent_id": "378190e5",
+    "message": "Still processing (status: running)",
+    "id": "14a0bca0",
+    "timestamp": "2026-04-29T08:52:46.471867+00:00"
+  },
+  {
+    "type": "ask",
+    "from": "user",
+    "to": "codex",
+    "message": "发送指令给gemini ，让他写一首五绝诗，并将结果返回。",
+    "status": "replied",
+    "id": "aa195bde",
+    "timestamp": "2026-04-29T09:38:02.712805+00:00",
+    "parent_id": null
+  },
+  {
+    "type": "status",
+    "from": "codex",
+    "to": "user",
+    "parent_id": "aa195bde",
+    "message": "Job accepted: job_c9703b75e43e",
+    "id": "ab7103ea",
+    "timestamp": "2026-04-29T09:38:16.231282+00:00"
+  },
+  {
+    "type": "reply",
+    "from": "codex",
+    "to": "user",
+    "parent_id": "aa195bde",
+    "message": "Using `ask` to dispatch this to `gemini`, then I’ll wait for the reply and return just the poem result.",
+    "id": "ff5173ed",
+    "timestamp": "2026-04-29T09:38:57.329842+00:00"
+  }
+]
